@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pesu – learn Tamil</title>
+<meta name="claude:search" content="A game-style app for teens and young adults to learn spoken Tamil for talking with family. Players work through lesson paths, multiple-choice, matching and sentence-building exercises, family chat boss levels, a timed speed round, daily quests, badges and XP levels. Warm marigold, indigo and ivory design, like a Duolingo-style language course.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;700;800&family=Mukta+Malar:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful but not babyish – a game a 15-year-old isn't embarrassed to open
+   IDEA: a marigold garland path through a Tamil family's home
+   PICTURE: the lesson path itself, chunky 3D buttons, chat bubbles for family challenges
+   COLOUR and TYPE: ivory, deep indigo, marigold, teal for right, coral for wrong; Baloo Thambi 2 + Mukta Malar
+   LAYOUT: one phone-width column, sticky top stats and bottom tabs */
+:root{color-scheme:light dark;
+--bg:light-dark(#FFF8EC,#12172E);--card:light-dark(#FFFFFF,#1B2244);--ink:light-dark(#1E2A5A,#F3EDE0);--mut:light-dark(#5B6385,#A9B1D3);
+--line:light-dark(#EADFC8,#2C3765);--soft:light-dark(#FDF0D2,#3A3320);--okbg:light-dark(#DDF2EC,#12352F);--okt:light-dark(#0B4F46,#7FE0C9);
+--badbg:light-dark(#FDE3D7,#3A1E14);--badt:light-dark(#A33508,#FF9B70);--navy:light-dark(#1E2A5A,#263066);--lock:light-dark(#E9E2D3,#262E52);--lockt:light-dark(#8A8270,#7E86A8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Mukta Malar',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}button:disabled{cursor:default}
+:focus-visible{outline:3px solid #F2A71B;outline-offset:2px}
+.ta{font-family:'Baloo Thambi 2','Mukta Malar',sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;position:relative}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:14px 18px 10px;gap:10px}
+.brand{font:800 26px/1 'Baloo Thambi 2',sans-serif}.brand small{font-size:15px;color:var(--mut);font-weight:700}
+.stats{display:flex;gap:12px;align-items:center;font-weight:700}
+.stat{display:flex;align-items:center;gap:3px;white-space:nowrap;background:none;border:0;padding:6px 2px;min-height:40px}
+.lv{background:var(--navy);color:#FFF8EC;border-radius:10px;padding:2px 8px;font-size:14px}
+.main{flex:1;padding:0 18px 24px}
+.tabs{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-around;border-top:2px solid var(--line);background:var(--bg);padding:8px 6px 14px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;font-size:13px;font-weight:600;color:var(--mut);min-width:64px;min-height:52px;padding:6px;border-radius:12px}
+.tab.on{background:var(--soft);color:var(--ink);font-weight:700}
+.tab .ta{font-size:22px;line-height:24px;font-weight:800}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px 16px}
+.unit{background:var(--navy);color:#FFF8EC;border-radius:20px;padding:16px 18px;margin-top:22px}
+.unit .k{font-size:13px;font-weight:700;color:#F2C66B}.unit h2{margin:0;font:800 23px/1.15 'Baloo Thambi 2',sans-serif}.unit p{margin:2px 0 0;font-size:14px;color:#D8DCEB}
+.path{display:flex;flex-direction:column;align-items:center;gap:16px;padding:22px 0 6px}
+.node{width:72px;height:68px;border-radius:50%;border:0;display:grid;place-items:center;font:800 24px 'Baloo Thambi 2',sans-serif;transition:transform .12s}
+.node:active{transform:translateY(4px)}
+.node.done{background:#13786B;box-shadow:0 6px 0 #0B4F46;color:#fff}
+.node.cur{background:#F2A71B;box-shadow:0 6px 0 #B97A08,0 0 0 7px #FCE3AE;color:#1E2A5A;width:84px;height:78px}
+.node.lock{background:var(--lock);box-shadow:0 6px 0 light-dark(#CFC5B0,#1A2040);color:var(--lockt)}
+.node.boss{border-radius:24px;width:92px}
+.nodewrap{display:flex;flex-direction:column;align-items:center;gap:6px}
+.bubble{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:2px 12px;font-weight:700;font-size:14px;white-space:nowrap}
+.nlabel{font-size:13px;font-weight:700;color:var(--mut);text-align:center;max-width:170px;line-height:1.2}
+.quest{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:15px}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;flex:1}.bar i{display:block;height:100%;background:#F2A71B;border-radius:5px}
+.btn{display:grid;place-items:center;width:100%;min-height:54px;border-radius:16px;border:0;font-weight:700;font-size:18px;background:#13786B;color:#fff;box-shadow:0 4px 0 #0B4F46}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0B4F46}
+.btn.gold{background:#F2A71B;color:#1E2A5A;box-shadow:0 4px 0 #B97A08}
+.btn.bad{background:#D9480F;box-shadow:0 4px 0 #8F2E08}
+.btn.ghost{background:var(--card);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.btn:disabled{background:var(--lock);color:var(--lockt);box-shadow:none}
+h1{font:800 28px/1.1 'Baloo Thambi 2',sans-serif;margin:0;text-wrap:balance}
+.lbl{font-size:13px;font-weight:700;color:#13786B}
+:root[data-theme=dark] .lbl{color:#5BD0B6}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lbl{color:#5BD0B6}}
+.mut{color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--navy);color:#FFF8EC;padding:10px 18px;border-radius:14px;font-weight:700;z-index:20;max-width:90vw;text-align:center;animation:pop .25s}
+@keyframes pop{from{transform:translate(-50%,10px);opacity:0}}
+.modal{position:fixed;inset:0;background:rgba(10,14,30,.55);display:grid;place-items:center;z-index:30;padding:20px}
+.modal .card{max-width:380px;width:100%;display:flex;flex-direction:column;gap:12px;text-align:center}
+</style>
+<style>
+.lhead{display:flex;align-items:center;gap:12px;padding:16px 18px 8px}
+.x{flex:none;width:44px;height:44px;border:0;background:none;display:grid;place-items:center;border-radius:12px}
+.pbar{flex:1;height:16px;border-radius:8px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;background:#13786B;border-radius:8px;transition:width .3s}
+.hearts{display:flex;align-items:center;gap:3px;font-weight:700;color:#D9480F}
+.combo{text-align:center;font:800 16px 'Baloo Thambi 2',sans-serif;color:#B97A08;height:22px}
+.lbody{flex:1;padding:8px 22px 20px;display:flex;flex-direction:column;gap:16px}
+.prompt{display:flex;align-items:center;gap:16px;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:18px}
+.spk{flex:none;width:56px;height:56px;border-radius:18px;border:0;background:var(--navy);box-shadow:0 4px 0 #0E1638;display:grid;place-items:center}
+.noaudio .spk{display:none}
+.big{font:800 34px/1.2 'Baloo Thambi 2',sans-serif;overflow-wrap:anywhere}.big.s{font-size:26px}
+.ro{font-size:16px;color:var(--mut)}
+.noro .ro{display:none}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.opts.one{grid-template-columns:1fr}
+.opt{min-height:64px;border-radius:16px;border:2px solid var(--line);border-bottom-width:4px;background:var(--card);font-weight:600;font-size:17px;padding:8px 10px;line-height:1.25}
+.opt .ta{font-size:21px;font-weight:700;display:block;line-height:1.2}.opt .ro{font-size:13px}
+.opt.sel{border-color:#F2A71B;background:var(--soft)}
+.opt.ok{border-color:#13786B;background:var(--okbg);color:var(--okt)}
+.opt.no{border-color:#D9480F;background:var(--badbg);color:var(--badt);animation:shake .3s}
+.opt.gone{opacity:.35;pointer-events:none}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.intro{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.tip{display:flex;gap:10px;background:var(--soft);border-radius:14px;padding:10px 12px;font-size:15px}
+.slots{min-height:70px;border-bottom:2px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;padding:6px 0 10px}
+.bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tile{border:2px solid var(--line);border-bottom-width:4px;background:var(--card);border-radius:14px;padding:6px 12px;min-height:48px;text-align:center}
+.tile .ta{font-size:19px;font-weight:700;display:block;line-height:1.2}.tile .ro{font-size:12px}
+.tile.used{visibility:hidden}
+.reveal{border:2px dashed var(--line);background:none;border-radius:12px;padding:8px 14px;min-height:44px;font-weight:700;font-size:15px;color:var(--mut);align-self:flex-start}
+.reveal.dk{border-color:#B9B2A2;color:#5B6385;padding:2px 8px;min-height:28px;font-size:12px}
+.msg .reveal{min-height:32px;padding:2px 10px;font-size:13px;margin-top:4px}.w .reveal{padding:0 8px;min-height:26px;font-size:12px;border-color:#CFC5B0}
+.mq{display:flex;flex-direction:column;gap:10px;padding:12px 14px}.spk.sm{width:40px;height:40px;border-radius:12px;box-shadow:0 3px 0 #0E1638}
+.opts3{display:flex;flex-wrap:wrap;gap:8px}.opts3 .opt{flex:1 1 auto}
+.opt.sm{min-height:48px;font-size:15px;padding:6px 8px;border-radius:12px}
+.foot{padding:14px 22px 24px;border-top:2px solid var(--line)}
+.fb{padding:16px 22px 24px;display:flex;flex-direction:column;gap:12px}
+.fb.ok{background:var(--okbg);color:var(--okt)}.fb.no{background:var(--badbg);color:var(--badt)}
+.fb b{font:800 22px/1.1 'Baloo Thambi 2',sans-serif}
+.chat{display:flex;flex-direction:column;gap:10px}
+.msg{max-width:85%;border-radius:18px;padding:10px 14px}
+.msg.them{background:var(--card);border:2px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
+.msg.me{background:#13786B;color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.msg .ta{font-size:20px;font-weight:700;line-height:1.25}.msg .who{font-size:12px;font-weight:700;color:#B97A08}
+.msg.me .ro{color:#D6F3EC}.msg .en{font-size:13px;opacity:.8}
+.task{background:var(--soft);border-radius:14px;padding:10px 14px;font-weight:700}
+</style>
+<style>
+.res{background:var(--navy);color:#FFF8EC;flex:1;display:flex;flex-direction:column;padding:28px 20px 24px;gap:14px}
+.tiles3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.t3{border-radius:16px;padding:12px 8px;text-align:center}.t3 div{font-size:13px;font-weight:700}.t3 b{font:800 28px/1.1 'Baloo Thambi 2',sans-serif;display:block}
+.week{display:flex;gap:5px}.week span{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;border:2px solid #4A5A96;color:#A9B1D3}
+.week span.on{background:#F2A71B;border-color:#F2A71B;color:#1E2A5A}
+.wgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.w{background:#FFF8EC;color:#1E2A5A;border-radius:12px;padding:8px 12px}.w .ta{font-size:19px;font-weight:700;line-height:1.2}.w div:last-child{font-size:13px;color:#5B6385}
+.lvup{background:#F2A71B;color:#1E2A5A;border-radius:16px;padding:12px 16px;font-weight:700;animation:pop2 .5s}
+@keyframes pop2{from{transform:scale(.8);opacity:0}}
+.badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.bdg{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center;font-size:13px;line-height:1.25}
+.bdg b{display:block;font-size:14px}.bdg.off{opacity:.45}
+.bdg svg{display:block;margin:0 auto 4px}
+.chart{display:flex;align-items:flex-end;gap:8px;height:120px;padding-top:10px}
+.chart div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%;font-size:12px;color:var(--mut)}
+.chart i{display:block;width:100%;background:#F2A71B;border-radius:6px 6px 2px 2px;min-height:3px}
+.sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sgrid .card b{display:block;font:800 26px/1.1 'Baloo Thambi 2',sans-serif}.sgrid .card{padding:12px 14px;font-size:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-bottom:2px solid var(--line)}
+.sw{width:52px;height:30px;border-radius:15px;border:0;background:var(--lock);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.sw[aria-pressed=true]{background:#13786B}.sw[aria-pressed=true]::after{left:25px}
+.lgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.lt{min-height:64px;border-radius:14px;border:2px solid var(--line);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.lt .ta{font-size:24px;font-weight:800}.lt small{font-size:12px;color:var(--mut)}.lt.done{border-color:#13786B;background:var(--okbg)}
+.pad{position:relative;height:300px;background:var(--card);border:2px solid var(--line);border-radius:24px;overflow:hidden;touch-action:none;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:50% 50%;background-position:center}
+.pad .ghost{position:absolute;inset:0;display:grid;place-items:center;font:700 200px/1 'Baloo Thambi 2',sans-serif;padding-bottom:14%;color:transparent;-webkit-text-stroke:3px var(--line);pointer-events:none}
+.pad canvas{position:absolute;inset:0;width:100%;height:100%}
+.chartt{border-collapse:collapse}.chartt th,.chartt td{padding:2px}.chartt th{position:sticky;left:0;background:var(--card);z-index:1}.chartt tr:first-child th{position:static}
+.cc{width:46px;height:50px;border-radius:10px;border:0;background:none;font:700 21px/1.05 'Baloo Thambi 2',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center}.cc:hover{background:var(--soft)}.cc small{font:600 11px 'Mukta Malar',sans-serif;color:var(--mut)}.cc.hd{background:var(--soft)}
+.timer{height:14px;border-radius:7px;background:var(--line);overflow:hidden}.timer i{display:block;height:100%;background:#F2A71B;border-radius:7px}
+.score{font:800 48px/1 'Baloo Thambi 2',sans-serif;text-align:center}
+</style>
+
+<div id="app"><div class="top"><div class="brand ta">பேசு <small>Pesu</small></div></div><div class="main"><p class="mut">Loading your lessons…</p></div></div>
+
+<script>
+{
+/* ---------- content: spoken Tamil as used in Tamil Nadu, for talking with family ---------- */
+const UNITS=[
+{id:'u1',title:'Greetings at home',ta:'வணக்கம்',desc:'Say hello and ask family how they are',items:[
+['வணக்கம்','vanakkam','hello'],
+['எப்படி இருக்கீங்க?','eppadi irukkeenga?','how are you? (polite)','The -ங்க (-nga) ending is the polite form. Use it with anyone older than you.'],
+['நல்லா இருக்கேன்','nallaa irukken','I am fine'],
+['நீங்க எப்படி?','neenga eppadi?','and you?'],
+['சாப்பிட்டீங்களா?','saappitteengalaa?','have you eaten?','Families ask this instead of "how are you?". It shows they care.'],
+['சாப்பிட்டேன்','saappitten','I have eaten'],
+['நன்றி','nandri','thank you'],
+['ஆமா','aamaa','yes'],
+['இல்லை','illai','no'],
+['சரி','sari','okay'],
+['போயிட்டு வரேன்','poyittu varen','bye (I will go and come back)','Tamil speakers avoid saying just "I am going". This means "I will go and come back".']],
+boss:{title:'Paati calls',who:'Paati',turns:[
+{line:['வணக்கம் கண்ணா! எப்படி இருக்க?','vanakkam kannaa! eppadi irukka?','Hello dear! How are you?'],task:'Tell Paati you are fine',opts:[['நல்லா இருக்கேன் பாட்டி','nallaa irukken paatti'],['போயிட்டு வரேன்','poyittu varen'],['சாப்பிட்டீங்களா?','saappitteengalaa?']],ans:0,why:'நல்லா இருக்கேன் means "I am fine".'},
+{line:['சாப்பிட்டியா?','saappittiyaa?','Have you eaten?'],task:'Say yes, you have eaten',opts:[['வணக்கம்','vanakkam'],['ஆமா, சாப்பிட்டேன்','aamaa, saappitten'],['நீங்க எப்படி?','neenga eppadi?']],ans:1,why:'ஆமா = yes, சாப்பிட்டேன் = I have eaten.'},
+{line:['சரி சரி.','sari sari.','Okay, okay.'],task:'Politely ask how Paati is',opts:[['நீ எப்படி?','nee eppadi?'],['சாப்பிட்டேன்','saappitten'],['நீங்க எப்படி இருக்கீங்க?','neenga eppadi irukkeenga?']],ans:2,why:'நீ is casual. With Paati, use the polite நீங்க … இருக்கீங்க.'},
+{line:['நல்லா இருக்கேன்!','nallaa irukken!','I am fine!'],task:'Say bye the Tamil way',opts:[['போயிட்டு வரேன் பாட்டி','poyittu varen paatti'],['இல்லை','illai'],['எப்படி இருக்கீங்க?','eppadi irukkeenga?']],ans:0,why:'போயிட்டு வரேன் = "I will go and come back".'}],
+outro:['சரி கண்ணா, பாத்துக்கோ!','sari kannaa, paaththukko!','Okay dear, take care!']}},
+
+{id:'u2',title:'Respect',ta:'மரியாதை',desc:'Talk politely with elders and guests',items:[
+['நீ','nee','you (casual)','Use நீ with friends and younger people only.'],
+['நீங்க','neenga','you (respectful)','Use நீங்க with parents’ generation, grandparents and anyone you just met.'],
+['வாங்க','vaanga','come in / welcome'],
+['உட்காருங்க','utkaarunga','please sit'],
+['சொல்லுங்க','sollunga','please tell me'],
+['இருங்க','irunga','please wait'],
+['மன்னிச்சுக்கோங்க','mannichukkonga','sorry / please forgive me'],
+['பரவாயில்லை','paravaayillai','it is okay / no problem'],
+['ஆசீர்வாதம் பண்ணுங்க','aaseervaadham pannunga','please bless me','Said to elders on special days, often while touching their feet.'],
+['கொஞ்சம்','konjam','a little']],
+boss:{title:'Mama visits',who:'Mama',turns:[
+{line:null,task:'Mama is at the door. Welcome him in politely',opts:[['வா மாமா','vaa maamaa'],['வாங்க மாமா!','vaanga maamaa!'],['பரவாயில்லை','paravaayillai']],ans:1,why:'வா is casual. Elders get வாங்க.'},
+{line:['வணக்கம்!','vanakkam!','Hello!'],task:'Ask him to sit',opts:[['உட்காருங்க','utkaarunga'],['இருங்க','irunga'],['உட்காரு','utkaaru']],ans:0,why:'உட்காருங்க is the polite "please sit". இருங்க means "please wait".'},
+{line:['காபி கிடைக்குமா?','kaapi kidaikkumaa?','Can I get some coffee?'],task:'Ask him to wait a little',opts:[['பரவாயில்லை','paravaayillai'],['மன்னிச்சுக்கோங்க','mannichukkonga'],['கொஞ்சம் இருங்க','konjam irunga']],ans:2,why:'கொஞ்சம் = a little, இருங்க = please wait.'},
+{line:['அய்யோ! காபி கொட்டிடுச்சு!','ayyo! kaapi kottiduchu!','Oh no! The coffee spilled!'],task:'Say sorry to Mama',opts:[['மன்னிச்சுக்கோங்க மாமா','mannichukkonga maamaa'],['சொல்லுங்க','sollunga'],['வாங்க','vaanga']],ans:0,why:'மன்னிச்சுக்கோங்க = sorry, please forgive me.'}],
+outro:['பரவாயில்லை, பரவாயில்லை!','paravaayillai, paravaayillai!','No problem at all!']}},
+
+{id:'u3',title:'The family tree',ta:'குடும்பம்',desc:'A word for every relative',items:[
+['அம்மா','ammaa','mother'],['அப்பா','appaa','father'],
+['அண்ணா','annaa','elder brother','You call your elder brother அண்ணா, never by his name.'],
+['அக்கா','akkaa','elder sister'],['தம்பி','thambi','younger brother'],['தங்கை','thangai','younger sister'],
+['பாட்டி','paatti','grandmother'],['தாத்தா','thaathaa','grandfather'],
+['மாமா','maamaa','uncle (mum’s brother)','மாமா also means father-in-law.'],
+['அத்தை','aththai','aunt (dad’s sister)','அத்தை also means mother-in-law.'],
+['சித்தி','chiththi','aunt (mum’s younger sister)'],
+['பெரியம்மா','periyammaa','aunt (mum’s elder sister)'],
+['பெரியப்பா','periyappaa','uncle (dad’s elder brother)'],
+['சித்தப்பா','chiththappaa','uncle (dad’s younger brother)']],
+boss:{title:'The wedding album',who:'Amma',turns:[
+{line:['இவங்க யாரு தெரியுமா?','ivanga yaaru theriyumaa?','Do you know who this is?'],task:'It’s your mum’s brother',opts:[['அத்தை','aththai'],['மாமா','maamaa'],['தாத்தா','thaathaa']],ans:1,why:'Mum’s brother is மாமா.'},
+{line:['இவரு?','ivaru?','And him?'],task:'It’s your dad’s elder brother',opts:[['சித்தப்பா','chiththappaa'],['அண்ணா','annaa'],['பெரியப்பா','periyappaa']],ans:2,why:'பெரிய = big/elder. Dad’s elder brother is பெரியப்பா.'},
+{line:['இவங்க?','ivanga?','And her?'],task:'It’s your mum’s younger sister',opts:[['சித்தி','chiththi'],['பெரியம்மா','periyammaa'],['அக்கா','akkaa']],ans:0,why:'Mum’s younger sister is சித்தி.'},
+{line:['இது யாரு?','idhu yaaru?','Who is this?'],task:'It’s your dad’s sister',opts:[['சித்தி','chiththi'],['அத்தை','aththai'],['பாட்டி','paatti']],ans:1,why:'Dad’s sister is அத்தை.'}],
+outro:['சூப்பர்! எல்லாரையும் தெரியுது!','super! ellaaraiyum theriyudhu!','Super! You know everyone!']}},
+
+{id:'u4',title:'Food and meals',ta:'சாப்பாடு',desc:'Survive dinner at Paati’s house',items:[
+['பசிக்குது','pasikkudhu','I am hungry'],['சாப்பாடு','saappaadu','food / meal'],['சாதம்','saadham','cooked rice'],
+['தண்ணி','thanni','water'],['காபி','kaapi','coffee'],['டீ','tee','tea'],
+['வேணும்','venum','I want / I need'],
+['போதும்','podhum','that’s enough','You will need this one. Relatives keep serving!'],
+['இன்னும் கொஞ்சம்','innum konjam','a little more'],
+['ரொம்ப நல்லா இருக்கு','romba nallaa irukku','it is really good'],
+['காரமா இருக்கு','kaaramaa irukku','it is spicy'],
+['இனிப்பு','inippu','sweet'],
+['சாப்பிடுங்க','saappidunga','please eat']],
+boss:{title:'Dinner at Paati’s',who:'Paati',turns:[
+{line:['வா, சாப்பிடு!','vaa, saappidu!','Come, eat!'],task:'Tell Paati you are hungry',opts:[['போதும்','podhum'],['பசிக்குது பாட்டி','pasikkudhu paatti'],['காரமா இருக்கு','kaaramaa irukku']],ans:1,why:'பசிக்குது = I am hungry.'},
+{line:['எப்படி இருக்கு?','eppadi irukku?','How is it?'],task:'Say it is really good',opts:[['ரொம்ப நல்லா இருக்கு','romba nallaa irukku'],['இனிப்பு','inippu'],['இல்லை','illai']],ans:0,why:'ரொம்ப = very, நல்லா இருக்கு = is good.'},
+{line:['இன்னும் கொஞ்சம் சாதம்?','innum konjam saadham?','A little more rice?'],task:'You are full. Say that’s enough',opts:[['இன்னும் கொஞ்சம்','innum konjam'],['பசிக்குது','pasikkudhu'],['போதும் பாட்டி','podhum paatti']],ans:2,why:'போதும் = that’s enough.'},
+{line:['சரி. வேற என்ன?','sari. vera enna?','Okay. What else?'],task:'Ask for water',opts:[['தண்ணி வேணும்','thanni venum'],['காபி போதும்','kaapi podhum'],['டீ இனிப்பு','tee inippu']],ans:0,why:'தண்ணி = water, வேணும் = I want.'}],
+outro:['நல்ல பிள்ளை!','nalla pillai!','Good kid!']}},
+
+{id:'u5',title:'Keep it going',ta:'பேசுவோம்',desc:'Phrases for when you get stuck',items:[
+['புரியலை','puriyalai','I don’t understand'],
+['தெரியலை','theriyalai','I don’t know'],
+['மெதுவா பேசுங்க','medhuvaa pesunga','please speak slowly'],
+['திரும்ப சொல்லுங்க','thirumba sollunga','please say it again'],
+['தமிழ்ல எப்படி சொல்றது?','thamizhla eppadi solradhu?','how do you say it in Tamil?'],
+['எனக்கு கொஞ்சம் தமிழ் தெரியும்','enakku konjam thamizh theriyum','I know a little Tamil'],
+['இது என்ன?','idhu enna?','what is this?'],
+['எங்கே?','enge?','where?'],['எப்போ?','eppo?','when?'],['ஏன்?','yen?','why?'],['யாரு?','yaaru?','who?']],
+boss:{title:'Your cousin talks fast',who:'Cousin',turns:[
+{line:['டேய், நேத்து நாங்க எல்லாரும் பீச்சுக்கு போனோம், செம்ம ஜாலி!','dei, nethu naanga ellaarum beachukku ponom, semma jolly!','Hey, yesterday we all went to the beach, so much fun!'],task:'Tell them you don’t understand',opts:[['தெரியும்','theriyum'],['புரியலை','puriyalai'],['எங்கே?','enge?']],ans:1,why:'புரியலை = I don’t understand.'},
+{line:['ஓ, சாரி!','oh, sorry!','Oh, sorry!'],task:'Ask them to speak slowly',opts:[['மெதுவா பேசுங்க','medhuvaa pesunga'],['யாரு?','yaaru?'],['சீக்கிரம் வரேன்','seekkiram varen']],ans:0,why:'மெதுவா = slowly, பேசுங்க = please speak.'},
+{line:['இது என்ன?','idhu enna?','What is this?'],task:'Say you don’t know',opts:[['புரியலை','puriyalai'],['ஏன்?','yen?'],['தெரியலை','theriyalai']],ans:2,why:'தெரியலை = I don’t know. புரியலை = I don’t understand.'},
+{line:['இது ஒரு mango!','idhu oru mango!','This is a mango!'],task:'Ask how to say it in Tamil',opts:[['இது என்ன?','idhu enna?'],['தமிழ்ல எப்படி சொல்றது?','thamizhla eppadi solradhu?'],['எப்போ?','eppo?']],ans:1,why:'தமிழ்ல = in Tamil, எப்படி சொல்றது = how to say.'}],
+outro:['மாம்பழம்! ம்-ஆம்-பழம்.','maambazham! m-aam-bazham.','Maambazham! Mango.']}},
+
+{id:'u6',title:'Festivals and calls',ta:'வாழ்த்துகள்',desc:'Wishes and phone calls with grandparents',items:[
+['பொங்கல் வாழ்த்துகள்','pongal vaazhthugal','Happy Pongal'],
+['தீபாவளி வாழ்த்துகள்','deepavali vaazhthugal','Happy Deepavali'],
+['பிறந்தநாள் வாழ்த்துகள்','pirandhanaal vaazhthugal','Happy birthday'],
+['புத்தாண்டு வாழ்த்துகள்','puththaandu vaazhthugal','Happy New Year'],
+['உடம்பு எப்படி இருக்கு?','udambu eppadi irukku?','how is your health?','Ask grandparents this on every call.'],
+['வீட்டுல எல்லாரும் எப்படி இருக்காங்க?','veettula ellaarum eppadi irukkaanga?','how is everyone at home?'],
+['உங்களை பார்க்கணும்','ungalai paarkkanum','I want to see you'],
+['சீக்கிரம் வரேன்','seekkiram varen','I will come soon'],
+['பாத்துக்கோங்க','paaththukkonga','take care'],
+['அப்புறம் பேசுறேன்','appuram pesuren','I will talk later']],
+boss:{title:'Pongal video call',who:'Thaatha',turns:[
+{line:['ஹலோ! கேக்குதா?','hello! kekkudhaa?','Hello! Can you hear me?'],task:'Wish Thaatha a happy Pongal',opts:[['பிறந்தநாள் வாழ்த்துகள்','pirandhanaal vaazhthugal'],['பொங்கல் வாழ்த்துகள் தாத்தா!','pongal vaazhthugal thaathaa!'],['அப்புறம் பேசுறேன்','appuram pesuren']],ans:1,why:'பொங்கல் வாழ்த்துகள் = Happy Pongal.'},
+{line:['நன்றி கண்ணா!','nandri kannaa!','Thank you dear!'],task:'Ask about his health',opts:[['உடம்பு எப்படி இருக்கு?','udambu eppadi irukku?'],['இது என்ன?','idhu enna?'],['எங்கே?','enge?']],ans:0,why:'உடம்பு = body/health.'},
+{line:['நல்லா இருக்கு.','nallaa irukku.','It is good.'],task:'Ask how everyone at home is',opts:[['சீக்கிரம் வரேன்','seekkiram varen'],['உங்களை பார்க்கணும்','ungalai paarkkanum'],['வீட்டுல எல்லாரும் எப்படி இருக்காங்க?','veettula ellaarum eppadi irukkaanga?']],ans:2,why:'வீட்டுல = at home, எல்லாரும் = everyone.'},
+{line:['எல்லாரும் நல்லா இருக்காங்க. எப்போ வருவ?','ellaarum nallaa irukkaanga. eppo varuva?','Everyone is well. When will you come?'],task:'Say you will come soon, take care',opts:[['சீக்கிரம் வரேன், பாத்துக்கோங்க!','seekkiram varen, paaththukkonga!'],['போதும், இல்லை','podhum, illai'],['புரியலை','puriyalai']],ans:0,why:'சீக்கிரம் வரேன் = I will come soon.'}],
+outro:['சரி கண்ணா, காத்திருக்கேன்!','sari kannaa, kaaththirukken!','Okay dear, I’ll be waiting!']}}];
+
+const VOWELS=[['அ','a','as in about'],['ஆ','aa','as in father'],['இ','i','as in sit'],['ஈ','ee','as in see'],['உ','u','as in put'],['ஊ','oo','as in food'],['எ','e','as in pet'],['ஏ','ae','as in say'],['ஐ','ai','as in aisle'],['ஒ','o','as in obey'],['ஓ','oh','as in go'],['ஔ','au','as in cow']];
+
+const ALL=[];UNITS.forEach(u=>{u.its=u.items.map((a,i)=>{const it={id:u.id+'-'+i,ta:a[0],ro:a[1],en:a[2],tip:a[3]||'',u:u.id};ALL.push(it);return it});
+ const n=Math.ceil(u.its.length/4);u.lessons=[];let k=0;for(let i=0;i<n;i++){const s=Math.round((u.its.length-k)/(n-i));u.lessons.push(u.its.slice(k,k+s));k+=s}});
+/* ---------- script: vowels, consonants, vowel signs, borrowed letters, reading ---------- */
+const CONS=[['க','k','','as in kite, can sound like g'],['ங','ng','','as in sing'],['ச','ch','','as in chair, often sounds like s'],['ஞ','ny','','as in canyon'],['ட','t','curled','hard t, tongue curled back'],['ண','n','curled','n with the tongue curled back'],
+['த','th','','soft t, tongue touching the teeth'],['ந','n','teeth','n with the tongue on the teeth'],['ப','p','','as in pot, can sound like b'],['ம','m','','as in mother'],['ய','y','','as in yes'],['ர','r','','a light tapped r'],
+['ல','l','','as in love'],['வ','v','','as in van'],['ழ','zh','','the special Tamil sound in தமிழ், tongue curled far back'],['ள','l','curled','l with the tongue curled back'],['ற','rr','','a strong rolled r'],['ன','n','','as in ten']];
+const SIGNS=[['','a'],['ா','aa'],['ி','i'],['ீ','ee'],['ு','u'],['ூ','oo'],['ெ','e'],['ே','ae'],['ை','ai'],['ொ','o'],['ோ','oh'],['ௌ','au']];
+const SIGNNOTE=['','The sign ா after a letter adds a long "aa".','The loop ி on top adds a short "i".','The curl ீ on top adds a long "ee".','The "u" sign changes shape with each letter, so learn them one by one.','The "oo" sign also changes shape with each letter.','ெ is written BEFORE the letter but read after it: a short "e".','ே is written before the letter: a long "ae".','ை is written before the letter: "ai".','ொ wraps around the letter: a short "o".','ோ wraps around the letter: a long "oh".','ௌ wraps around the letter: "au". It is rare.'];
+const sIt=(id,ta,ro,en,u,tip)=>({id,ta,ro,en,u,tip:tip||'',script:true});
+const SCRIPT=VOWELS.map((v,i)=>sIt('sc-'+i,v[0],v[1],'"'+v[1]+'" '+v[2],'sv'));
+const CONSIT=CONS.map((c,i)=>sIt('cn-'+i,c[0]+'்',c[1],c[1]+(c[2]?' ('+c[2]+')':'')+' – '+c[3],'sc')).concat([sIt('cn-18','ஃ','akh','akh – the rare āytham, a breathy h sound','sc','ஃ is written with three dots. You will only see it in a few words.')]);
+const comboRo=(ci,si)=>CONS[ci][1]+SIGNS[si][1]+(CONS[ci][2]?' ('+CONS[ci][2]+')':'');
+const combo=(ci,si,u)=>sIt('cm-'+ci+'-'+si,CONS[ci][0]+SIGNS[si][0],CONS[ci][1]+SIGNS[si][1],comboRo(ci,si),u,si?CONS[ci][0]+' + '+SIGNS[si][0]+' = '+CONS[ci][0]+SIGNS[si][0]+'. '+SIGNNOTE[si]:'Without a sign, '+CONS[ci][0]+' is read with a short "a". It sounds '+CONS[ci][3]+'.');
+const ci=l=>CONS.findIndex(c=>c[0]===l);
+const comboSet=(letters,signs,u)=>letters.flatMap(l=>signs.map(s=>combo(ci(l),s,u)));
+const GRANTHA=[['ஜ','ja','as in jam'],['ஷ','sha','as in shop'],['ஸ','sa','as in sun'],['ஹ','ha','as in hat'],['க்ஷ','ksha','k + sh together'],['ஸ்ரீ','shree','a respectful title, as in ஸ்ரீ ராம்']].map((g,i)=>sIt('gr-'+i,g[0],g[1],g[1]+' – '+g[2],'sg','Grantha letters are used in words borrowed from Sanskrit and other languages.'));
+const RW=(i,ta,ro,en,u)=>sIt('rw-'+i,ta,ro,ro+' · '+en,u);
+const WORDS1=[RW(0,'அம்மா','ammaa','mother','sw1'),RW(1,'அப்பா','appaa','father','sw1'),RW(2,'பாட்டி','paatti','grandmother','sw1'),RW(3,'தாத்தா','thaathaa','grandfather','sw1'),RW(4,'அக்கா','akkaa','elder sister','sw1'),RW(5,'மாமா','maamaa','uncle','sw1')];
+const WORDS2=[RW(6,'வணக்கம்','vanakkam','hello','sw2'),RW(7,'நன்றி','nandri','thank you','sw2'),RW(8,'சரி','sari','okay','sw2'),RW(9,'காபி','kaapi','coffee','sw2'),RW(10,'தண்ணி','thanni','water','sw2'),RW(11,'இல்லை','illai','no','sw2')];
+const M1=comboSet(['க','ப','ம','த','ந','வ'],[1,2,3],'m1'),M2=comboSet(['க','ப','ம','த','ல','ர'],[6,7,8],'m2'),M3=comboSet(['க','ப','ம','த','ச','வ'],[9,10,11],'m3'),M4=comboSet(['க','ச','ட','த','ப','ம','ர','ல'],[4,5],'m4'),M5=comboSet(['ல','ள','ழ','ந','ண','ன'],[0],'m5');
+const SBOSS={title:'Paati’s message',who:'Paati',read:true,turns:[
+{line:['வணக்கம் கண்ணா! எப்படி இருக்க?','vanakkam kannaa! eppadi irukka?','Hello dear! How are you?'],task:'Read Paati’s message. What does it say?',opts:['Hello dear! How are you?','Good night, see you soon','Have you eaten?'],ans:0,why:'வணக்கம் = hello, எப்படி இருக்க = how are you.'},
+{line:['நான் இட்லி செஞ்சேன்.','naan itli senjen.','I made idli.'],task:'Sound it out. What did Paati do?',opts:['I bought coffee','I made idli','I am going out'],ans:1,why:'Sound it out: இ-ட்-லி = itli (idli). செஞ்சேன் = I made.'},
+{line:['தாத்தா நல்லா இருக்காரு.','thaathaa nallaa irukkaaru.','Grandpa is fine.'],task:'Who is she talking about?',opts:['Grandpa is fine','Grandma is tired','Uncle is coming'],ans:0,why:'தாத்தா = grandpa, நல்லா = well.'},
+{line:['சீக்கிரம் வா!','seekkiram vaa!','Come soon!'],task:'What does she want?',opts:['Thank you!','Come soon!','Eat more!'],ans:1,why:'சீக்கிரம் = soon, வா = come.'}],
+outro:['உன்னை பார்க்கணும்!','unnai paarkkanum!','I want to see you!']};
+const SLEV=[
+{key:'s-v1',g:'Vowels · உயிர்',title:'Vowels 1',items:SCRIPT.slice(0,6)},{key:'s-v2',g:'Vowels · உயிர்',title:'Vowels 2',items:SCRIPT.slice(6)},
+{key:'s-c1',g:'Consonants · மெய்',title:'Consonants 1',items:CONSIT.slice(0,6)},{key:'s-c2',g:'Consonants · மெய்',title:'Consonants 2',items:CONSIT.slice(6,12)},{key:'s-c3',g:'Consonants · மெய்',title:'Consonants 3',items:CONSIT.slice(12)},
+{key:'s-m1',g:'Vowel signs · உயிர்மெய்',title:'Signs ா ி ீ',items:M1,intros:M1.slice(0,3)},{key:'s-m2',g:'Vowel signs · உயிர்மெய்',title:'Signs ெ ே ை',items:M2,intros:M2.slice(0,3)},
+{key:'s-m3',g:'Vowel signs · உயிர்மெய்',title:'Signs ொ ோ ௌ',items:M3,intros:M3.slice(0,3)},{key:'s-m4',g:'Vowel signs · உயிர்மெய்',title:'Signs ு ூ',items:M4,intros:M4.slice(0,4)},
+{key:'s-m5',g:'Vowel signs · உயிர்மெய்',title:'Look-alikes',items:M5},
+{key:'s-g',g:'Borrowed letters · கிரந்தம்',title:'Borrowed letters',items:GRANTHA},
+{key:'s-w1',g:'Reading · படிப்போம்',title:'Read family words',items:WORDS1,intros:[]},{key:'s-w2',g:'Reading · படிப்போம்',title:'Read everyday words',items:WORDS2,intros:[]},
+{key:'s-B',g:'Challenge',title:SBOSS.title,boss:true}];
+SLEV.forEach(L=>L.script=true);
+const SALL=SCRIPT.concat(CONSIT,M1,M2,M3,M4,M5,GRANTHA,WORDS1,WORDS2);
+const TRACE=SCRIPT.map(x=>[x.id,x.ta,x.ro]).concat(CONS.map((c,i)=>['cn-'+i,c[0],c[1]+'a']));
+const BYID={};ALL.concat(SALL).forEach(it=>BYID[it.id]=it);
+for(let a=0;a<18;a++)for(let b=0;b<12;b++){const id='cm-'+a+'-'+b;if(!BYID[id])BYID[id]=combo(a,b,'chart')}
+const graphemes=s=>s.match(/[஀-௿][ா-்ௗ]*/g)||[s];
+const LEVELS=[];UNITS.forEach(u=>{u.lessons.forEach((l,i)=>LEVELS.push({key:u.id+'-L'+i,u,li:i}));LEVELS.push({key:u.id+'-B',u,boss:true})});
+
+const RANKS=[[1,'Newbie','புதுசு'],[3,'Learner','மாணவர்'],[5,'Chatterbox','பேச்சாளர்'],[8,'Family star','குடும்ப நட்சத்திரம்'],[12,'Tamil champ','தமிழ் சாம்பியன்']];
+const BADGES=[['first','First steps','Finish a lesson'],['perfect','Flawless','A lesson with no mistakes'],['streak3','On a roll','3-day streak'],['streak7','Week warrior','7-day streak'],['boss1','Paati approved','Win a family challenge'],['bossAll','Family hero','Win all 6 challenges'],['speed20','Quick tongue','Score 20+ in Speed Round'],['words50','Word hoard','Learn 50 words'],['script','Letter writer','Trace all 30 letters'],['reader','Script star','Read Paati’s message']];
+const MAXH=5,REGEN=20*60*1000,KEY='pesu-v1';
+
+/* ---------- saved progress (this browser only) ---------- */
+const fresh=()=>({xp:0,streak:0,best:0,lastDay:'',days:{},done:{},learned:{},miss:{},hearts:MAXH,heartsAt:Date.now(),speedBest:0,badges:{},traced:{},q:{day:'',xp:0,combo:false,speed:false,paid:{}},set:{sfx:true,ro:true,hideEn:true}});
+let S=fresh();
+try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(fresh(),JSON.parse(raw))}catch(e){}
+if(S.set.hideEn===undefined)S.set.hideEn=true;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const U={reveal:new Set(),view:'learn',ses:null,res:null,modal:null,toast:'',letter:0};
+const $=s=>document.querySelector(s);
+const h=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const pad2=n=>String(n).padStart(2,'0');
+const dayStr=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const today=()=>dayStr(new Date());
+const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dayStr(d)};
+const need=l=>25*(l-1)*l;
+const levelOf=xp=>{let l=1;while(xp>=need(l+1))l++;return l};
+const rankOf=l=>RANKS.filter(r=>l>=r[0]).pop();
+const curStreak=()=>(S.lastDay===today()||S.lastDay===yesterday())?S.streak:0;
+
+function syncHearts(){if(S.hearts>=MAXH){S.hearts=MAXH;return}const n=Math.floor((Date.now()-S.heartsAt)/REGEN);if(n>0){S.hearts=Math.min(MAXH,S.hearts+n);S.heartsAt=S.hearts>=MAXH?Date.now():S.heartsAt+n*REGEN}}
+function loseHeart(){syncHearts();if(S.hearts>=MAXH)S.heartsAt=Date.now();S.hearts=Math.max(0,S.hearts-1);save()}
+function questDay(){if(S.q.day!==today())S.q={day:today(),xp:0,combo:false,speed:false,paid:{}}}
+const QUESTS=()=>[['xp','Earn 30 XP',Math.min(1,S.q.xp/30)],['combo','Get 5 right in a row',S.q.combo?1:0],['speed','Play a Speed Round',S.q.speed?1:0]];
+function gainXP(n){questDay();S.xp+=n;S.q.xp+=n;const t=today();S.days[t]=(S.days[t]||0)+n;
+ if(S.lastDay!==t){S.streak=S.lastDay===yesterday()?S.streak+1:1;S.lastDay=t;S.best=Math.max(S.best,S.streak)}
+ QUESTS().forEach(q=>{if(q[2]>=1&&!S.q.paid[q[0]]){S.q.paid[q[0]]=1;S.xp+=10;S.days[t]+=10;U.questDone=(U.questDone||[]).concat(q[1])}})}
+function checkBadges(){const got=[];const has=k=>S.badges[k];const give=k=>{if(!has(k)){S.badges[k]=today();got.push(k)}};
+ if(Object.keys(S.done).some(k=>k.includes('-L')))give('first');
+ if(curStreak()>=3)give('streak3');if(curStreak()>=7)give('streak7');
+ const bosses=UNITS.filter(u=>S.done[u.id+'-B']).length;if(bosses>=1)give('boss1');if(bosses>=6)give('bossAll');
+ if(S.speedBest>=20)give('speed20');if(Object.keys(S.learned).filter(id=>BYID[id]&&!BYID[id].script).length>=50)give('words50');
+ if(TRACE.every(t=>S.traced[t[0]]))give('script');if(S.done['s-B'])give('reader');return got}
+
+/* ---------- audio: a Tamil device voice, else Claude's voice, else no speaker buttons ---------- */
+let voice=null,tts=null;
+function findVoice(){try{const vs=speechSynthesis.getVoices();voice=vs.find(v=>/^ta/i.test(v.lang))||null}catch(e){voice=null}setAudioClass()}
+function setAudioClass(){document.body.classList.toggle('noaudio',!(voice||tts))}
+try{speechSynthesis.onvoiceschanged=findVoice}catch(e){}
+findVoice();
+try{if(window.claude&&claude.use)claude.use('tts').then(t=>{tts=t;setAudioClass()}).catch(()=>{})}catch(e){}
+function say(text){
+ if(voice){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.voice=voice;u.lang=voice.lang;u.rate=.85;speechSynthesis.speak(u);return}catch(e){}}
+ if(tts){tts.speak(text,{language:'ta',rate:.85}).catch(err=>{if(err&&err.code==='not_granted'){tts=null;setAudioClass()}else toast('Audio is busy, try again')});return}
+ toast('No Tamil voice on this device')}
+let actx=null;
+function sfx(kind){if(!S.set.sfx)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const seq={ok:[660,880],no:[240,170],win:[523,659,784,1047]}[kind];
+ seq.forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,actx.currentTime+i*.09);g.gain.exponentialRampToValueAtTime(.18,actx.currentTime+i*.09+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+i*.09+.16);o.connect(g);g.connect(actx.destination);o.start(actx.currentTime+i*.09);o.stop(actx.currentTime+i*.09+.18)})}catch(e){}}
+
+let tt=null;function toast(m){U.toast=m;clearTimeout(tt);tt=setTimeout(()=>{U.toast='';draw()},2200);draw()}
+
+/* ---------- icons ---------- */
+const I={
+fire:(s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="#F2A71B" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z"/></svg>`,
+heart:(s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="#D9480F" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>`,
+star:(s=20,c='#13786B')=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${c}" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/></svg>`,
+check:(s=30,c='#fff')=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>`,
+lock:(s=26)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`,
+crown:(s=34,c='currentColor')=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${c}" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>`,
+back:()=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`,
+x:()=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
+spk:(s=28)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="#FFF8EC" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>`,
+home:c=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/></svg>`,
+bolt:(s=24,c='currentColor')=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${c}" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>`,
+user:c=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>`,
+bulb:()=>`<svg style="flex:none;margin-top:2px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B97A08" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/></svg>`,
+medal:(on)=>`<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M12 2h6l3 12h-6zM28 2h-6l-3 12h6z" fill="${on?'#D9480F':'#8A8270'}"/><circle cx="20" cy="26" r="11" fill="${on?'#F2A71B':'#B3AA97'}"/><circle cx="20" cy="26" r="7" fill="${on?'#FCE3AE':'#D9D2C3'}"/></svg>`};
+
+/* ---------- exercise builders ---------- */
+function poolFor(it){const base=it.script?SALL:ALL;let p=base.filter(x=>x.u===it.u&&x.id!==it.id);if(p.length<3)p=p.concat(base.filter(x=>x.u!==it.u));return p}
+function distract(it,n=3){const out=[],seen=new Set([it.en,it.ta]);for(const x of shuffle(poolFor(it))){if(seen.has(x.en)||seen.has(x.ta))continue;seen.add(x.en);seen.add(x.ta);out.push(x);if(out.length===n)break}return out}
+const mk={
+ mc:it=>({t:'mc',it,opts:shuffle([it,...distract(it)])}),
+ rev:it=>({t:'rev',it,opts:shuffle([it,...distract(it)])}),
+ listen:it=>({t:'listen',it,opts:shuffle([it,...distract(it)])}),
+ match:its=>({t:'match',its,left:shuffle(its),right:shuffle(its),done:[],pick:null,bad:null}),
+ build:it=>{const ws=it.ta.split(' '),rs=it.ro.split(' ');const extra=shuffle(ALL.filter(x=>x.id!==it.id&&x.ta.includes(' '))).flatMap(x=>x.ta.split(' ').map((w,i)=>[w,x.ro.split(' ')[i]||''])).filter(p=>!ws.includes(p[0]));
+  const ex=[];for(const p of extra){if(!ex.find(e=>e[0]===p[0]))ex.push(p);if(ex.length===2)break}
+  return {t:'build',it,tiles:shuffle(ws.map((w,i)=>[w,rs[i]||'']).concat(ex)).map((p,k)=>({w:p[0],r:p[1],k})),chosen:[]}},
+ multi:its=>({t:'multi',qs:its.map(it=>({it,opts:shuffle([it,...distract(it,2)])})),sels:{}}),
+ spell:it=>{const gs=graphemes(it.ta);const ex=[];for(const g of shuffle(WORDS1.concat(WORDS2).flatMap(x=>graphemes(x.ta)))){if(!gs.includes(g)&&!ex.includes(g))ex.push(g);if(ex.length===2)break}
+  return {t:'spell',it,tiles:shuffle(gs.concat(ex)).map((w,k)=>({w,r:'',k})),chosen:[]}}};
+const multi=it=>it.ta.includes(' ');
+const audioOK=()=>!!(voice||tts);
+
+function lessonSteps(newIts,review){const steps=[];const rv=shuffle(review).slice(0,2);
+ newIts.forEach(it=>steps.push({t:'intro',it}));
+ const q1=newIts.slice(0,3);steps.push(mk.multi(q1));newIts.slice(3).forEach(it=>steps.push(mk.mc(it)));
+ const mp=shuffle(newIts.concat(rv)).slice(0,5);if(mp.length>=3)steps.push(mk.match(mp));
+ let b=0;shuffle(newIts).forEach(it=>{if(multi(it)&&b<2){b++;steps.push(mk.build(it))}else steps.push(mk.rev(it))});
+ const mq=shuffle(newIts.concat(rv)).slice(0,3);if(mq.length===3)steps.push(mk.multi(mq));
+ if(audioOK())steps.push(mk.listen(pick(newIts)));return steps}
+function practiceSteps(){const ids=Object.keys(S.learned).filter(id=>BYID[id]&&!BYID[id].script);
+ const w=ids.flatMap(id=>Array(1+Math.min(4,S.miss[id]||0)).fill(id));const chosen=[];for(const id of shuffle(w)){if(!chosen.includes(id))chosen.push(id);if(chosen.length===7)break}
+ const its=chosen.map(id=>BYID[id]);const steps=its.map(it=>multi(it)&&Math.random()<.5?mk.build(it):Math.random()<.5?mk.mc(it):mk.rev(it));
+ if(its.length>=4)steps.splice(3,0,mk.match(its.slice(0,5)));if(its.length>=3)steps.splice(1,0,mk.multi(shuffle(its).slice(0,3)));return steps}
+function scriptSteps(L){const its=L.items,intros=L.intros||its,steps=[];
+ for(let k=0;k<intros.length;k+=3){const grp=intros.slice(k,k+3);grp.forEach(it=>steps.push({t:'intro',it}));if(grp.length===3)steps.push(mk.multi(grp));else grp.forEach(it=>steps.push(mk.mc(it)))}
+ if(intros.length===0){const sh=shuffle(its);steps.push(mk.multi(sh.slice(0,3)));steps.push(mk.multi(sh.slice(3,6)));shuffle(its).slice(0,3).forEach(it=>steps.push(mk.spell(it)));shuffle(its).slice(0,2).forEach(it=>steps.push(mk.rev(it)))}
+ else{steps.push(mk.multi(shuffle(its).slice(0,3)));const n=Math.max(1,7-2*intros.length);shuffle(its).slice(0,n).forEach(it=>steps.push(mk.rev(it)))}
+ steps.push(mk.match(shuffle(its).slice(0,5)));return steps}
+
+/* ---------- starting things ---------- */
+function startLevel(L){syncHearts();U.backTo=L.script?'script':'learn';
+ if(L.script&&!L.boss){if(S.hearts<=0){U.modal='nohearts';draw();return}U.ses=mkSes('lesson',scriptSteps(L),{L,items:L.items});go('play');return}
+ if(L.boss){U.reveal=new Set();U.ses={kind:'boss',L,u:L.u,b:L.script?SBOSS:L.u.boss,turn:0,lives:3,log:[],state:'ask',why:'',wrong:null,start:Date.now(),mist:0};pushLine(U.ses);go('play');return}
+ if(S.hearts<=0){U.modal='nohearts';draw();return}
+ const newIts=L.u.lessons[L.li];const review=L.u.lessons.slice(0,L.li).flat().concat(UNITS.slice(0,UNITS.indexOf(L.u)).flatMap(u=>u.its).slice(-6));
+ U.ses=mkSes('lesson',lessonSteps(newIts,review),{L,items:newIts});go('play')}
+function mkSes(kind,steps,extra){U.reveal=new Set();return Object.assign({kind,steps,i:0,sel:null,fb:null,mist:0,right:0,combo:0,maxCombo:0,start:Date.now(),requeued:new Set(),seen:new Set()},extra||{})}
+function startPractice(){if(Object.keys(S.learned).filter(id=>!id.startsWith('sc')).length<4){toast('Finish your first lesson to unlock practice');return}U.ses=mkSes('practice',practiceSteps());go('play')}
+function pushLine(s){const t=s.b.turns[s.turn];if(t&&t.line)s.log.push({who:s.b.who,l:t.line})}
+function go(v){U.view=v;window.scrollTo(0,0);draw()}
+
+/* ---------- answering ---------- */
+function stepOf(s){return s.steps[s.i]}
+function answer(ok){const s=U.ses,st=stepOf(s);
+ const id=st.it?st.it.id:null;
+ if(ok){s.right++;s.combo++;s.maxCombo=Math.max(s.maxCombo,s.combo);sfx('ok');if(s.combo===5){questDay();S.q.combo=true}}
+ else{s.mist++;s.combo=0;sfx('no');if(id)S.miss[id]=(S.miss[id]||0)+1;if(s.kind==='lesson')loseHeart();
+  if(!s.requeued.has(s.i)){s.requeued.add(s.steps.length);const c=st.t==='build'?mk.build(st.it):mk[st.t](st.it);s.steps.push(c)}}
+ if(ok&&id&&S.miss[id])S.miss[id]=Math.max(0,S.miss[id]-1);
+ const ans=st.t==='rev'||st.t==='listen'||st.t==='build'||st.t==='spell'?st.it.ta+'  ('+st.it.ro+')':st.it.en;
+ s.fb={ok,ans,it:st.it};save();draw()}
+function answerMulti(){const s=U.ses,st=stepOf(s);const wrong=[];
+ st.qs.forEach((q,i)=>{const id=q.it.id;if(st.sels[i]===id){s.right++;s.combo++;s.maxCombo=Math.max(s.maxCombo,s.combo);if(s.combo>=5){questDay();S.q.combo=true}if(S.miss[id])S.miss[id]--}
+  else{wrong.push(q.it);s.mist++;s.combo=0;S.miss[id]=(S.miss[id]||0)+1}});
+ if(wrong.length){sfx('no');if(s.kind==='lesson')loseHeart();if(!s.requeued.has(s.i))wrong.forEach(it=>{s.requeued.add(s.steps.length);s.steps.push(mk.mc(it))})}else sfx('ok');
+ s.fb={ok:!wrong.length,multi:true,score:(st.qs.length-wrong.length)+' of '+st.qs.length,ans:wrong.map(it=>it.ta+' = '+it.en).join(' · ')};save();draw()}
+function next(){const s=U.ses;s.fb=null;s.sel=null;
+ if(s.kind==='lesson'&&S.hearts<=0){U.modal='nohearts';draw();return}
+ s.i++;if(s.i>=s.steps.length)finish();else draw()}
+function finish(){const s=U.ses;const lv0=levelOf(S.xp);let xp=0,title='Lesson done';
+ const graded=s.right+s.mist,acc=graded?Math.round(100*s.right/graded):100;
+ if(s.kind==='lesson'&&s.L.script)title=s.L.title+' done';
+ if(s.kind==='lesson'){xp=10+(s.mist===0?5:0)+Math.min(5,Math.floor(s.maxCombo/3));S.done[s.L.key]=today();s.items.forEach(it=>S.learned[it.id]=1);if(s.mist===0&&!S.badges.perfect){S.badges.perfect=today();U.newB=['perfect']}}
+ if(s.kind==='practice'){xp=8;syncHearts();S.hearts=Math.min(MAXH,S.hearts+1);title='Practice done – +1 heart'}
+ if(s.kind==='script'){xp=8;title='Script quiz done'}
+ U.questDone=[];gainXP(xp);const nb=(U.newB||[]).concat(checkBadges());U.newB=null;save();
+ const its=s.kind==='lesson'?shuffle(s.items).slice(0,4):[...new Map(s.steps.filter(x=>x.it).map(x=>[x.it.id,x.it])).values()].slice(0,4);
+ U.res={title,xp,acc,time:Date.now()-s.start,its,lv0,lv1:levelOf(S.xp),badges:nb,quests:U.questDone,perfect:s.kind==='lesson'&&s.mist===0};
+ sfx('win');U.ses=null;U.reveal=new Set();go('result')}
+function bossPick(i){const s=U.ses,t=s.b.turns[s.turn];if(s.state!=='ask')return;
+ if(i===t.ans){sfx('ok');if(s.b.read){const m=s.log[s.log.length-1];if(m)m.shown=true}else s.log.push({me:true,l:[t.opts[i][0],t.opts[i][1]]});s.why='';s.wrong=null;s.turn++;
+  if(s.turn>=s.b.turns.length){s.log.push({who:s.b.who,l:s.b.outro});s.state='win';winBoss()}else pushLine(s)}
+ else{sfx('no');s.mist++;s.lives--;s.wrong=i;s.why=t.why;if(s.lives<=0)s.state='lose'}
+ draw();setTimeout(()=>{const c=$('#chatend');if(c)c.scrollIntoView({block:'end',behavior:'smooth'})},30)}
+function winBoss(){const s=U.ses;const first=!S.done[s.L.key];S.done[s.L.key]=today();const lv0=levelOf(S.xp);U.questDone=[];gainXP(first?30:15);const nb=checkBadges();save();sfx('win');
+ s.result={xp:first?30:15,lv0,lv1:levelOf(S.xp),badges:nb,quests:U.questDone}}
+
+/* ---------- speed round ---------- */
+let spTimer=null;
+function speedPool(){const ids=Object.keys(S.learned).filter(id=>BYID[id]&&!BYID[id].script);return ids.length>=6?ids.map(id=>BYID[id]):UNITS[0].its.concat(UNITS[1].its.slice(0,4))}
+function spQ(){const it=pick(speedPool());return Math.random()<.5?mk.mc(it):mk.rev(it)}
+function startSpeed(){U.ses={kind:'speed',end:Date.now()+60000,score:0,combo:0,q:spQ(),flash:null,over:false,lock:false};go('play');
+ clearInterval(spTimer);spTimer=setInterval(()=>{const s=U.ses;if(!s||s.kind!=='speed'){clearInterval(spTimer);return}const left=Math.max(0,s.end-Date.now());
+  const b=$('#tbar');if(b)b.style.width=(left/600)+'%';const t=$('#tleft');if(t)t.textContent=Math.ceil(left/1000)+'s';
+  if(left<=0&&!s.over){s.over=true;clearInterval(spTimer);endSpeed()}},150)}
+function speedPick(id){const s=U.ses;if(s.lock||s.over)return;const ok=id===s.q.it.id;s.lock=true;s.flash={id,ok};
+ if(ok){s.combo++;s.score+=s.combo>=10?3:s.combo>=5?2:1;sfx('ok')}else{s.combo=0;sfx('no')}
+ draw();setTimeout(()=>{if(s.over)return;s.q=spQ();s.flash=null;s.lock=false;draw()},ok?250:700)}
+function endSpeed(){const s=U.ses;const lv0=levelOf(S.xp);const best=s.score>S.speedBest;S.speedBest=Math.max(S.speedBest,s.score);questDay();S.q.speed=true;U.questDone=[];
+ const xp=Math.max(2,Math.floor(s.score/2));gainXP(xp);const nb=checkBadges();save();sfx('win');s.result={xp,best,lv0,lv1:levelOf(S.xp),badges:nb,quests:U.questDone};draw()}
+
+/* ---------- views ---------- */
+function topBar(){syncHearts();const l=levelOf(S.xp);
+ return `<div class="top"><div class="brand ta">பேசு <small>Pesu</small></div><div class="stats">
+ <button class="stat" data-a="tab" data-v="me" aria-label="Level ${l}"><span class="lv">Lv ${l}</span></button>
+ <span class="stat" aria-label="${curStreak()} day streak">${I.fire()}${curStreak()}</span>
+ <span class="stat" aria-label="${S.hearts} hearts">${I.heart()}${S.hearts}</span></div></div>`}
+function tabs(){const t=[['learn','Learn',c=>I.home(c)],['script','Script',()=>'<span class="ta">அ</span>'],['arcade','Arcade',c=>I.bolt(24,c)],['me','Me',c=>I.user(c)]];
+ const av=U.view==='trace'||U.view==='chart'?'script':U.view;return `<nav class="tabs">${t.map(x=>{const on=av===x[0];return `<button class="tab${on?' on':''}" data-a="tab" data-v="${x[0]}" ${on?'aria-current="page"':''}>${x[2](on?'currentColor':'currentColor')}${x[1]}</button>`}).join('')}</nav>`}
+function vLearn(){questDay();const cur=LEVELS.findIndex(L=>!S.done[L.key]);const offs=[0,-80,-110,-60,10,80,110,60];let gi=0;
+ const qs=QUESTS();
+ let html=`<div class="card" style="margin-top:4px"><div style="display:flex;justify-content:space-between;align-items:center"><b class="ta" style="font-size:18px">Daily quests</b><span class="mut" style="font-size:13px">+10 XP each</span></div>
+ ${qs.map(q=>`<div class="quest">${q[2]>=1?I.check(20,'#13786B'):I.star(20,'#F2A71B')}<span style="flex:none;width:150px">${h(q[1])}</span><div class="bar"><i style="width:${Math.round(q[2]*100)}%"></i></div></div>`).join('')}</div>`;
+ UNITS.forEach((u,ui)=>{const ls=LEVELS.filter(L=>L.u===u);const nd=ls.filter(L=>S.done[L.key]).length;
+  html+=`<div class="unit"><div class="k">Unit ${ui+1} · ${nd} of ${ls.length} done</div><h2>${h(u.title)} · <span class="ta">${h(u.ta)}</span></h2><p>${h(u.desc)}</p></div><div class="path">`;
+  ls.forEach(L=>{const idx=LEVELS.indexOf(L);const st=S.done[L.key]?'done':idx===cur?'cur':'lock';const off=offs[gi++%offs.length];
+   const label=L.boss?'Family challenge: '+u.boss.title:'Lesson '+(L.li+1);
+   const icon=st==='done'?(L.boss?I.crown(34,'#fff'):I.check()):st==='cur'?(L.boss?I.crown(38,'#1E2A5A'):I.star(36,'#1E2A5A')):(L.boss?I.crown(30):I.lock());
+   html+=`<div class="nodewrap" style="margin-left:${off}px">${st==='cur'?`<div class="bubble">${L.boss?'Boss!':'Start'}</div>`:''}<button class="node ${st}${L.boss?' boss':''}" data-a="level" data-k="${L.key}" aria-label="${h(label)}, ${st==='done'?'done':st==='cur'?'start':'locked'}">${icon}</button>${L.boss?`<div class="nlabel">${h(u.boss.title)}</div>`:''}</div>`});
+  html+='</div>'});
+ if(cur<0)html+=`<div class="card" style="margin-top:20px;text-align:center"><b class="ta" style="font-size:22px">அருமை! You finished every unit.</b><p class="mut" style="margin:4px 0 0">Keep your streak alive in the Arcade.</p></div>`;
+ return topBar()+`<main class="main">${html}</main>`+tabs()}
+function vArcade(){syncHearts();const left=S.hearts<MAXH?Math.ceil((REGEN-(Date.now()-S.heartsAt))/60000):0;
+ return topBar()+`<main class="main" style="display:flex;flex-direction:column;gap:16px;padding-top:6px"><h1>Arcade</h1>
+ <div class="card" style="background:var(--navy);color:#FFF8EC;border:0;display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:center;gap:10px">${I.bolt(34,'#F2A71B')}<div><b class="ta" style="font-size:24px;line-height:1.1;display:block">Speed Round</b><span style="color:#D8DCEB;font-size:14px">60 seconds. Combos give double and triple points.</span></div></div>
+ <div style="display:flex;justify-content:space-between;font-weight:700"><span>Your best</span><span>${S.speedBest}</span></div><button class="btn gold" data-a="speed">Play</button></div>
+ <div class="card" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:center;gap:10px">${I.heart(30)}<div><b class="ta" style="font-size:22px;line-height:1.1;display:block">Practice</b><span class="mut" style="font-size:14px">Review the words you miss most. Earns a heart, costs none.</span></div></div>
+ <div class="mut" style="font-size:14px">${S.hearts}/${MAXH} hearts${left?` · next heart in ${left} min`:''}</div><button class="btn" data-a="practice">Practise</button></div></main>`+tabs()}
+function vScript(){const cur=SLEV.findIndex(L=>!S.done[L.key]);const nd=SLEV.filter(L=>S.done[L.key]).length;const offs=[0,-80,-110,-60,10,80,110,60];let g='',html='';
+ SLEV.forEach((L,i)=>{if(L.g!==g){if(g)html+='</div>';g=L.g;html+=`<div class="unit" style="margin-top:18px;padding:12px 16px"><h2 style="font-size:20px">${h(g)}</h2></div><div class="path">`}
+  const st=S.done[L.key]?'done':i===cur?'cur':'lock';const icon=st==='done'?(L.boss?I.crown(34,'#fff'):I.check()):st==='cur'?(L.boss?I.crown(38,'#1E2A5A'):I.star(36,'#1E2A5A')):(L.boss?I.crown(30):I.lock());
+  html+=`<div class="nodewrap" style="margin-left:${offs[i%offs.length]}px">${st==='cur'?`<div class="bubble">${L.boss?'Boss!':'Start'}</div>`:''}<button class="node ${st}${L.boss?' boss':''}" data-a="slevel" data-k="${L.key}" aria-label="${h(L.title)}, ${st==='done'?'done':st==='cur'?'start':'locked'}">${icon}</button><div class="nlabel ta">${h(L.title)}</div></div>`});
+ html+='</div>';
+ return topBar()+`<main class="main" style="padding-top:6px"><div class="lbl">Optional · எழுத்துகள்</div><h1>Read and write Tamil</h1><p class="mut" style="margin:2px 0 10px;font-size:15px">Tamil has 247 letters, but they follow a pattern: 12 vowels, 18 consonants, and signs that join them. ${nd} of ${SLEV.length} levels done.</p>
+ <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><button class="btn ghost" data-a="tab" data-v="chart">Letter chart</button><button class="btn ghost" data-a="tab" data-v="trace">Trace letters</button></div>${html}</main>`+tabs()}
+function vTrace(){const T=TRACE[U.letter];const n=TRACE.filter(t=>S.traced[t[0]]).length;const it=BYID[T[0]];
+ return topBar()+`<main class="main" style="display:flex;flex-direction:column;gap:14px;padding-top:6px"><div style="display:flex;align-items:center;gap:8px"><button class="x" data-a="tab" data-v="script" aria-label="Back to script">${I.back()}</button><div><h1>Trace the letters</h1><p class="mut" style="margin:0;font-size:15px">${n} of ${TRACE.length} traced</p></div></div>
+ <div class="pad" id="pad"><div class="ghost ta"${T[1].length>1?'':''}>${h(T[1])}</div><canvas id="cv"></canvas></div>
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b class="ta" style="font-size:24px">${h(T[1])} · "${h(T[2])}"</b><div class="mut" style="font-size:15px">${h(it?it.en.replace(/^.*? – /,''):'')}</div></div><button class="spk" data-a="say" data-t="${h(T[1])}" aria-label="Hear it">${I.spk(24)}</button></div>
+ <div style="display:flex;gap:10px"><button class="btn ghost" style="flex:1" data-a="clear">Clear</button><button class="btn" style="flex:2" data-a="traced">Done, next</button></div>
+ <div class="lgrid">${TRACE.map((x,i)=>`<button class="lt${S.traced[x[0]]?' done':''}" data-a="letter" data-i="${i}" ${i===U.letter?'aria-current="true" style="border-color:#F2A71B"':''}><span class="ta">${h(x[1])}</span><small>${h(x[2])}</small></button>`).join('')}</div></main>`+tabs()}
+function vChart(){const sel=U.chartSel;
+ const head=`<tr><th></th>${SCRIPT.map(v=>`<th><button class="cc hd" data-a="cell" data-t="${h(v.ta)}" data-r="${h(v.ro)}">${h(v.ta)}<small>${h(v.ro)}</small></button></th>`).join('')}</tr>`;
+ const rows=CONS.map((c,a)=>`<tr><th><button class="cc hd" data-a="cell" data-t="${h(c[0]+'்')}" data-r="${h(c[1])}">${h(c[0])}்<small>${h(c[1])}</small></button></th>${SIGNS.map((sg,b)=>{const it=BYID['cm-'+a+'-'+b];return `<td><button class="cc" data-a="cell" data-t="${h(it.ta)}" data-r="${h(it.en)}">${h(it.ta)}</button></td>`}).join('')}</tr>`).join('');
+ return topBar()+`<main class="main" style="display:flex;flex-direction:column;gap:12px;padding-top:6px"><div style="display:flex;align-items:center;gap:8px"><button class="x" data-a="tab" data-v="script" aria-label="Back to script">${I.back()}</button><div><h1>Letter chart</h1><p class="mut" style="margin:0;font-size:15px">Consonant + vowel sign = a new letter. Tap any letter.</p></div></div>
+ <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:76px" role="status">${sel?`<div><b class="ta" style="font-size:34px;line-height:1">${h(sel[0])}</b> <span style="font-size:18px;font-weight:700">${h(sel[1])}</span></div><button class="spk" data-a="say" data-t="${h(sel[0])}" aria-label="Hear it">${I.spk(24)}</button>`:'<span class="mut">Tap a letter to see how it sounds.</span>'}</div>
+ <div class="scroll" style="border:2px solid var(--line);border-radius:16px;background:var(--card)"><table class="chartt">${head}${rows}</table></div>
+ <p class="mut" style="font-size:13px;margin:0">Rows: the 18 consonants. Columns: the 12 vowels. Together they make the 216 combined letters (உயிர்மெய்). Add the 12 vowels, 18 consonants and ஃ, and you have all 247.</p></main>`+tabs()}
+function vMe(){const l=levelOf(S.xp),r=rankOf(l),a=need(l),b=need(l+1),p=Math.round(100*(S.xp-a)/(b-a));
+ const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push([dayStr(d),'SMTWTFS'[d.getDay()]])}const mx=Math.max(20,...days.map(d=>S.days[d[0]]||0));
+ return topBar()+`<main class="main" style="display:flex;flex-direction:column;gap:16px;padding-top:6px">
+ <div class="card" style="background:var(--navy);color:#FFF8EC;border:0"><div style="font-size:13px;font-weight:700;color:#F2C66B">Level ${l}</div><div class="ta" style="font-size:28px;font-weight:800;line-height:1.1">${h(r[1])} · ${h(r[2])}</div>
+ <div style="display:flex;align-items:center;gap:10px;margin-top:10px"><div class="bar" style="background:#3A4A85"><i style="width:${p}%"></i></div><span style="font-size:13px;white-space:nowrap">${S.xp-a}/${b-a} XP</span></div></div>
+ <div class="sgrid"><div class="card"><b>${S.xp}</b>Total XP</div><div class="card"><b>${curStreak()}</b>Day streak (best ${S.best})</div><div class="card"><b>${Object.keys(S.learned).filter(id=>BYID[id]&&!BYID[id].script).length}</b>Words learned</div><div class="card"><b>${UNITS.filter(u=>S.done[u.id+'-B']).length}/6</b>Challenges won</div></div>
+ <div class="card"><b class="ta" style="font-size:18px">XP this week</b><div class="chart">${days.map(d=>`<div><span>${S.days[d[0]]||''}</span><i style="height:${Math.round(100*(S.days[d[0]]||0)/mx)}%"></i>${d[1]}</div>`).join('')}</div></div>
+ <div><b class="ta" style="font-size:20px">Badges</b><div class="badges" style="margin-top:8px">${BADGES.map(x=>`<div class="bdg${S.badges[x[0]]?'':' off'}">${I.medal(!!S.badges[x[0]])}<b>${h(x[1])}</b>${h(x[2])}</div>`).join('')}</div></div>
+ <div class="card"><div class="row"><span>Sound effects</span><button class="sw" data-a="set" data-k="sfx" aria-pressed="${S.set.sfx}" aria-label="Sound effects"></button></div>
+ <div class="row"><span>Hide English meanings until tapped</span><button class="sw" data-a="set" data-k="hideEn" aria-pressed="${S.set.hideEn}" aria-label="Hide English meanings until tapped"></button></div>
+ <div class="row"><span>Show English letters under Tamil<br><small class="mut">Turn off for a challenge</small></span><button class="sw" data-a="set" data-k="ro" aria-pressed="${S.set.ro}" aria-label="Show English letters"></button></div>
+ <div class="row" style="border:0"><span>Reset all progress</span><button class="btn bad" style="width:auto;min-height:44px;padding:0 16px;font-size:15px" data-a="askreset">Reset</button></div></div>
+ <p class="mut" style="font-size:13px;margin:0">Progress is saved in this browser on this device.</p></main>`+tabs()}
+
+function lessonHead(s){const pct=Math.round(100*s.i/s.steps.length);
+ return `<div class="lhead"><button class="x" data-a="quit" aria-label="Quit">${I.x()}</button><div class="pbar"><i style="width:${pct}%"></i></div>${s.kind==='lesson'?`<span class="hearts">${I.heart(22)}${S.hearts}</span>`:''}</div>
+ <div class="combo">${s.combo>=3?h(s.combo+' in a row!'):''}</div>`}
+const hid=k=>S.set.hideEn&&!U.reveal.has(k);
+const revealBtn=(k,label,dark)=>`<button class="reveal${dark?' dk':''}" data-a="reveal" data-k="${h(k)}">${label||'Tap to see meaning'}</button>`;
+function optHTML(o,st,s,showTa){const cls=s.fb?(o.id===st.it.id?' ok':o.id===s.sel?' no':''):(o.id===s.sel?' sel':'');
+ return `<button class="opt${cls}" data-a="sel" data-id="${o.id}" ${s.fb?'disabled':''}>${showTa?`<span class="ta">${h(o.ta)}</span>${o.script?'':`<span class="ro">${h(o.ro)}</span>`}`:h(o.en)}</button>`}
+function vPlay(){const s=U.ses;if(!s)return vLearn();
+ if(s.kind==='boss')return vBoss(s);if(s.kind==='speed')return vSpeed(s);
+ const st=stepOf(s);let body='',foot='';const ro=S.set.ro?'':' noro';
+ if(st.t==='intro'){const it=st.it;
+  body=`<div class="lbl">New ${multi(it)?'phrase':'word'}</div><div class="intro${ro}"><div style="display:flex;align-items:center;gap:14px"><button class="spk" data-a="say" data-t="${h(it.ta)}" aria-label="Play audio">${I.spk()}</button><div><div class="big${it.ta.length>12?' s':''}">${h(it.ta)}</div><div class="ro">${h(it.ro)}</div></div></div>${hid('i'+s.i)?revealBtn('i'+s.i,it.script?'Tap for a sound hint':'Tap to see meaning'):`<div style="font-size:20px;font-weight:700">${h(it.en)}</div>${it.tip?`<div class="tip">${I.bulb()}<span>${h(it.tip)}</span></div>`:''}`}</div>`;
+  foot=`<div class="foot"><button class="btn" data-a="next">Got it</button></div>`}
+ else if(st.t==='mc'||st.t==='rev'||st.t==='listen'){const it=st.it;
+  const word=it.u&&it.u.startsWith('sw');
+  const q=st.t==='mc'?(word?'What does this word say?':it.script?'What sound does this make?':'What does this mean?'):st.t==='rev'?(word?'Which one is this word?':it.script?'Which letter makes this sound?':'How do you say this in Tamil?'):'What do you hear?';
+  const prompt=st.t==='mc'?`<div class="prompt${ro}">${it.script?'':`<button class="spk" data-a="say" data-t="${h(it.ta)}" aria-label="Play audio">${I.spk()}</button>`}<div><div class="big${it.ta.length>12?' s':''}">${h(it.ta)}</div>${it.script?'':`<div class="ro">${h(it.ro)}</div>`}</div></div>`
+   :st.t==='rev'?`<div class="prompt"><div class="big s" style="font-family:'Mukta Malar',sans-serif">${h(it.en)}</div></div>`
+   :`<div style="display:grid;place-items:center;padding:10px"><button class="spk" style="width:110px;height:110px;border-radius:30px" data-a="say" data-t="${h(it.ta)}" aria-label="Play audio">${I.spk(52)}</button></div>`;
+  body=`<h1>${q}</h1>${prompt}<div class="opts${ro}${st.t!=='mc'&&st.opts.some(o=>o.ta.length>14)?' one':''}">${st.opts.map(o=>optHTML(o,st,s,st.t!=='mc')).join('')}</div>`;
+  if(st.t==='listen')body=body.replace(/<span class="ro">.*?<\/span>/g,'');
+  foot=s.fb?'':`<div class="foot"><button class="btn" data-a="check" ${s.sel?'':'disabled'}>Check</button></div>`}
+ else if(st.t==='match'){const col=(arr,side)=>arr.map(it=>{const d=st.done.includes(it.id),p=st.pick&&st.pick.side===side&&st.pick.id===it.id,bad=st.bad&&st.bad[side]===it.id;
+   return `<button class="opt${d?' gone':''}${p?' sel':''}${bad?' no':''}" data-a="m" data-side="${side}" data-id="${it.id}">${side==='l'?`<span class="ta">${h(it.ta)}</span>${it.script?'':`<span class="ro">${h(it.ro)}</span>`}`:h(it.en)}</button>`}).join('');
+  body=`<h1>Tap the matching pairs</h1><div class="opts${ro}"><div style="display:flex;flex-direction:column;gap:12px">${col(st.left,'l')}</div><div style="display:flex;flex-direction:column;gap:12px">${col(st.right,'r')}</div></div>`;
+  foot=st.done.length===st.its.length?`<div class="foot"><button class="btn" data-a="matchdone">Continue</button></div>`:''}
+ else if(st.t==='multi'){
+  body=`<h1>Quick fire: answer all 3</h1>${st.qs.map((q,qi)=>{const it=q.it;return `<div class="card mq${ro}"><div style="display:flex;align-items:center;gap:12px">${it.script?'':`<button class="spk sm" data-a="say" data-t="${h(it.ta)}" aria-label="Play audio">${I.spk(20)}</button>`}<div><span class="mut" style="font-size:13px;font-weight:700">${qi+1}.</span> <span class="ta" style="font-size:24px;font-weight:800">${h(it.ta)}</span>${it.script?'':` <span class="ro">${h(it.ro)}</span>`}</div></div>
+   <div class="opts3">${q.opts.map(o=>{const c=s.fb?(o.id===it.id?' ok':st.sels[qi]===o.id?' no':''):(st.sels[qi]===o.id?' sel':'');return `<button class="opt sm${c}" data-a="msel" data-q="${qi}" data-id="${o.id}" ${s.fb?'disabled':''}>${h(o.en)}</button>`}).join('')}</div></div>`}).join('')}`;
+  foot=s.fb?'':`<div class="foot"><button class="btn" data-a="check" ${Object.keys(st.sels).length===st.qs.length?'':'disabled'}>Check all</button></div>`}
+ else if(st.t==='build'||st.t==='spell'){const it=st.it;const sp=st.t==='spell';const tile=(t,used)=>`<button class="tile${used?' used':''}" data-a="tile" data-k="${t.k}" ${s.fb?'disabled':''}${sp?' style="min-width:52px"':''}><span class="ta"${sp?' style="font-size:26px"':''}>${h(t.w)}</span>${sp?'':`<span class="ro">${h(t.r)}</span>`}</button>`;
+  body=`<h1>${sp?'Spell it with Tamil letters':'Say it in Tamil'}</h1><div class="prompt"><div class="big s" style="font-family:'Mukta Malar',sans-serif">${h(it.en)}</div></div>
+  <div class="slots${ro}">${st.chosen.map(k=>tile(st.tiles[k],false)).join('')}</div><div class="bank${ro}">${st.tiles.map(t=>tile(t,st.chosen.includes(t.k))).join('')}</div>`;
+  foot=s.fb?'':`<div class="foot"><button class="btn" data-a="check" ${st.chosen.length?'':'disabled'}>Check</button></div>`}
+ if(s.fb){const f=s.fb;const praise=pick(['Nailed it!','Correct!','Super!','அருமை! Great!','Spot on!']);
+  foot=`<div class="fb ${f.ok?'ok':'no'}" role="status"><div><b>${f.multi?(f.ok?'All 3 right! '+praise:f.score+' right'):f.ok?praise:'Not quite'}</b><div style="font-size:15px;margin-top:2px">${f.multi?(f.ok?'':'Remember: '+h(f.ans)):f.ok?h(f.it.ta+' = '+f.it.en):'Answer: '+h(f.ans)}</div></div><button class="btn${f.ok?'':' bad'}" data-a="next">Continue</button></div>`}
+ return `${lessonHead(s)}<main class="lbody">${body}</main>${foot}`}
+function vBoss(s){const b=s.b,t=b.turns[s.turn];const ro=S.set.ro?'':' noro';
+ const log=s.log.map((m,k)=>{const show=!b.read||m.shown||(s.state==='win'&&k===s.log.length-1);
+  return `<div class="msg ${m.me?'me':'them'}${ro}">${m.me?'':`<div class="who">${h(b.who)}</div>`}<div class="ta"${b.read?' style="font-size:24px"':''}>${h(m.l[0])}</div>${show?`<div class="ro">${h(m.l[1])}</div>${m.l[2]?(b.read||!hid('b'+k)?`<div class="en">${h(m.l[2])}</div>`:revealBtn('b'+k,'Meaning')):''}`:''}</div>`}).join('');
+ const lives=`<span class="hearts">${[0,1,2].map(i=>i<s.lives?I.heart(20):`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B3AA97" stroke-width="2" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>`).join('')}</span>`;
+ let bottom='';
+ if(s.state==='ask')bottom=`<div class="task">${h(t.task)}</div>${s.why?`<div class="tip" style="background:var(--badbg);color:var(--badt)">${h('Not that one. '+s.why)}</div>`:''}<div class="opts one${ro}">${t.opts.map((o,i)=>`<button class="opt${s.wrong===i?' no':''}" data-a="bpick" data-i="${i}">${b.read?h(o):`<span class="ta">${h(o[0])}</span><span class="ro">${h(o[1])}</span>`}</button>`).join('')}</div>`;
+ if(s.state==='win'){const r=s.result;bottom=`<div class="fb ok" style="border-radius:20px"><b>${I.crown(26,'#B97A08')} Challenge won! +${r.xp} XP</b>${r.lv1>r.lv0?`<div class="lvup">Level up! You are now level ${r.lv1}: ${h(rankOf(r.lv1)[1])}</div>`:''}${r.badges.map(k=>`<div>New badge: ${h(BADGES.find(x=>x[0]===k)[1])}</div>`).join('')}<button class="btn" data-a="home">Continue</button></div>`}
+ if(s.state==='lose')bottom=`<div class="fb no" style="border-radius:20px"><b>Out of lives</b><div>${h(s.why)}</div><div>Review the ${b.read?'reading lessons':'unit'} and try again. Family challenges don’t use your hearts.</div><button class="btn bad" data-a="retryboss">Try again</button><button class="btn ghost" data-a="home">Back to path</button></div>`;
+ return `<div class="lhead"><button class="x" data-a="quit" aria-label="Quit">${I.x()}</button><div style="flex:1"><div class="lbl">${b.read?'Reading challenge':'Family challenge'}</div><b class="ta" style="font-size:20px;line-height:1.1">${h(b.title)}</b></div>${lives}</div>
+ <main class="lbody"><div class="chat">${log}</div><div id="chatend"></div>${bottom}</main>`}
+function vSpeed(s){if(s.result){const r=s.result;return `<main class="res"><div style="text-align:center">${I.bolt(60,'#F2A71B')}</div><h1 style="text-align:center;color:#FFF8EC">${r.best?'New high score!':'Time’s up!'}</h1><div class="score">${s.score}</div><div style="text-align:center;color:#D8DCEB">Best: ${S.speedBest} · +${r.xp} XP</div>
+ ${r.lv1>r.lv0?`<div class="lvup">Level up! You are now level ${r.lv1}: ${h(rankOf(r.lv1)[1])}</div>`:''}${r.badges.map(k=>`<div class="lvup">New badge: ${h(BADGES.find(x=>x[0]===k)[1])}</div>`).join('')}${(r.quests||[]).map(q=>`<div style="text-align:center;color:#F2C66B;font-weight:700">Quest complete: ${h(q)} (+10 XP)</div>`).join('')}
+ <div style="flex:1"></div><button class="btn gold" data-a="speed">Play again</button><button class="btn ghost" data-a="tab" data-v="arcade">Done</button></main>`}
+ const st=s.q,it=st.it,left=Math.max(0,s.end-Date.now());const ro=S.set.ro?'':' noro';
+ const prompt=st.t==='mc'?`<div class="prompt${ro}" style="justify-content:center"><div style="text-align:center"><div class="big${it.ta.length>12?' s':''}">${h(it.ta)}</div><div class="ro">${h(it.ro)}</div></div></div>`:`<div class="prompt" style="justify-content:center"><div class="big s" style="font-family:'Mukta Malar',sans-serif;text-align:center">${h(it.en)}</div></div>`;
+ return `<div class="lhead"><button class="x" data-a="quit" aria-label="Quit">${I.x()}</button><div class="timer" style="flex:1"><i id="tbar" style="width:${left/600}%"></i></div><b id="tleft" style="width:40px;text-align:right">${Math.ceil(left/1000)}s</b></div>
+ <main class="lbody"><div style="display:flex;justify-content:space-between;align-items:center"><span class="score" style="font-size:40px">${s.score}</span><span class="combo" style="height:auto">${s.combo>=10?'x3 combo!':s.combo>=5?'x2 combo!':s.combo>=2?h(s.combo+' in a row'):''}</span></div>${prompt}
+ <div class="opts${ro}${st.t==='rev'&&st.opts.some(o=>o.ta.length>14)?' one':''}">${st.opts.map(o=>{const c=s.flash?(o.id===it.id&&(s.flash.ok||s.flash.id!==it.id)?' ok':o.id===s.flash.id?' no':''):'';return `<button class="opt${c}" data-a="sp" data-id="${o.id}">${st.t==='rev'?`<span class="ta">${h(o.ta)}</span><span class="ro">${h(o.ro)}</span>`:h(o.en)}</button>`}).join('')}</div></main>`}
+function vResult(){const r=U.res;const wk=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);wk.push([dayStr(d),'SMTWTFS'[d.getDay()]])}const sec=Math.round(r.time/1000);
+ return `<main class="res"><div style="text-align:center"><svg width="150" height="120" viewBox="0 0 170 140" role="img" aria-label="Marigold garland"><path d="M10 14 Q85 84 160 14" fill="none" stroke="#3A4A85" stroke-width="3"/><g fill="#F2A71B"><circle cx="22" cy="25" r="9"/><circle cx="44" cy="42" r="10"/><circle cx="67" cy="52" r="11"/><circle cx="103" cy="52" r="11"/><circle cx="126" cy="42" r="10"/><circle cx="148" cy="25" r="9"/></g><g fill="#D9480F"><circle cx="33" cy="34" r="7"/><circle cx="55" cy="48" r="8"/><circle cx="115" cy="48" r="8"/><circle cx="137" cy="34" r="7"/></g><circle cx="85" cy="92" r="40" fill="#F2A71B"/><circle cx="85" cy="92" r="31" fill="#FCE3AE"/><path d="M85 70l6.5 13.5 15 1.8-11 10.2 3 14.8L85 102.8 71.5 110.3l3-14.8-11-10.2 15-1.8z" fill="#1E2A5A"/></svg></div>
+ <h1 style="text-align:center;color:#FFF8EC;font-size:32px">${r.perfect?'Flawless! ':''}${h(r.title)}</h1>
+ <div class="tiles3"><div class="t3" style="background:#F2A71B;color:#1E2A5A"><div>XP earned</div><b>+${r.xp}</b></div><div class="t3" style="background:#13786B;color:#fff"><div>Accuracy</div><b>${r.acc}%</b></div><div class="t3" style="background:#2E3C72"><div>Time</div><b>${Math.floor(sec/60)}:${pad2(sec%60)}</b></div></div>
+ ${r.lv1>r.lv0?`<div class="lvup">Level up! You are now level ${r.lv1}: ${h(rankOf(r.lv1)[1])} · ${h(rankOf(r.lv1)[2])}</div>`:''}
+ ${r.badges.map(k=>`<div class="lvup">New badge: ${h(BADGES.find(x=>x[0]===k)[1])}</div>`).join('')}
+ ${(r.quests||[]).map(q=>`<div style="color:#F2C66B;font-weight:700">Quest complete: ${h(q)} (+10 XP)</div>`).join('')}
+ <div style="background:#2E3C72;border-radius:16px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span style="display:flex;align-items:center;gap:8px;font-weight:700">${I.fire(22)}${curStreak()}-day streak</span><span class="week">${wk.map(d=>`<span class="${S.days[d[0]]?'on':''}">${d[1]}</span>`).join('')}</span></div>
+ <div><div style="font-size:13px;font-weight:700;color:#F2C66B;margin-bottom:6px">Words you practised</div><div class="wgrid">${r.its.map(it=>`<div class="w"><div class="ta">${h(it.ta)}</div><div>${hid('r'+it.id)?h(it.ro)+' '+revealBtn('r'+it.id,'meaning'):h(it.ro)+' · '+h(it.en)}</div></div>`).join('')}</div></div>
+ <div style="flex:1"></div><button class="btn gold" data-a="home">Continue</button></main>`}
+function vModal(){if(U.modal==='nohearts'){syncHearts();const m=Math.ceil((REGEN-(Date.now()-S.heartsAt))/60000);
+  return `<div class="modal" role="dialog" aria-modal="true" aria-label="Out of hearts"><div class="card">${I.heart(48)}<h1>Out of hearts</h1><p class="mut" style="margin:0">A new heart arrives in about ${m} min. Or win one now: practice costs no hearts and gives one back.</p><button class="btn" data-a="practice">Practise for a heart</button><button class="btn ghost" data-a="closemodal">Back to path</button></div></div>`}
+ if(U.modal==='reset')return `<div class="modal" role="dialog" aria-modal="true" aria-label="Reset progress"><div class="card"><h1>Reset everything?</h1><p class="mut" style="margin:0">Your XP, streak, badges and finished lessons will be erased. This can’t be undone.</p><button class="btn bad" data-a="reset">Yes, reset</button><button class="btn ghost" data-a="closemodal">Cancel</button></div></div>`;
+ return ''}
+
+function draw(){const v=U.view;let html=v==='play'?vPlay():v==='result'?vResult():v==='arcade'?vArcade():v==='script'?vScript():v==='trace'?vTrace():v==='chart'?vChart():v==='me'?vMe():vLearn();
+ html+=vModal();if(U.toast)html+=`<div class="toast" role="status">${h(U.toast)}</div>`;$('#app').innerHTML=html;if(v==='trace')bindPad()}
+
+/* ---------- tracing pad ---------- */
+function bindPad(){const cv=$('#cv');if(!cv)return;const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
+ c.lineWidth=14;c.lineCap='round';c.lineJoin='round';c.strokeStyle='#13786B';let on=false;
+ const pt=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
+ cv.onpointerdown=e=>{on=true;cv.setPointerCapture(e.pointerId);const p=pt(e);c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(p[0]+.1,p[1]+.1);c.stroke()};
+ cv.onpointermove=e=>{if(!on)return;const p=pt(e);c.lineTo(p[0],p[1]);c.stroke()};
+ cv.onpointerup=cv.onpointercancel=()=>{on=false}}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,s=U.ses;
+ switch(a){
+ case 'tab':U.ses=null;clearInterval(spTimer);if(['learn','arcade','me'].includes(b.dataset.v))U.backTo='learn';go(b.dataset.v);break;
+ case 'home':U.ses=null;U.res=null;go(U.backTo||'learn');break;
+ case 'slevel':{const L=SLEV.find(x=>x.key===b.dataset.k);const idx=SLEV.indexOf(L),cur=SLEV.findIndex(x=>!S.done[x.key]);
+  if(!S.done[L.key]&&idx!==cur){toast(L.boss?'Finish the reading lessons to unlock the challenge':'Finish the level before this one first');break}startLevel(L);break}
+ case 'cell':U.chartSel=[b.dataset.t,b.dataset.r];if(audioOK())say(b.dataset.t);draw();break;
+ case 'level':{const L=LEVELS.find(x=>x.key===b.dataset.k);const idx=LEVELS.indexOf(L),cur=LEVELS.findIndex(x=>!S.done[x.key]);
+  if(!S.done[L.key]&&idx!==cur){toast(L.boss?'Finish this unit’s lessons to unlock the challenge':'Finish the level before this one first');break}startLevel(L);break}
+ case 'say':say(b.dataset.t);break;
+ case 'sel':if(!s.fb){s.sel=b.dataset.id;const st=stepOf(s);if(st.t!=='mc'&&!st.it.script&&audioOK())say(BYID[s.sel].ta);draw()}break;
+ case 'check':{const st=stepOf(s);if(st.t==='multi'){answerMulti();break}if(st.t==='build')answer(st.chosen.map(k=>st.tiles[k].w).join(' ')===st.it.ta);else if(st.t==='spell')answer(st.chosen.map(k=>st.tiles[k].w).join('')===st.it.ta);else answer(s.sel===st.it.id);break}
+ case 'next':next();break;
+ case 'msel':{const st=stepOf(s);if(!s.fb){st.sels[+b.dataset.q]=b.dataset.id;draw()}break}
+ case 'reveal':U.reveal.add(b.dataset.k);const it0=U.ses&&U.ses.steps&&U.ses.steps[U.ses.i];draw();break;
+ case 'tile':{const st=stepOf(s),k=+b.dataset.k;const i=st.chosen.indexOf(k);if(i>=0)st.chosen.splice(i,1);else st.chosen.push(k);draw();break}
+ case 'm':{const st=stepOf(s),side=b.dataset.side,id=b.dataset.id;st.bad=null;
+  if(!st.pick||st.pick.side===side){st.pick={side,id};if(side==='l'&&!BYID[id].script&&audioOK())say(BYID[id].ta)}
+  else{if(st.pick.id===id){st.done.push(id);s.right++;s.combo++;s.maxCombo=Math.max(s.maxCombo,s.combo);if(s.combo===5){questDay();S.q.combo=true}sfx('ok')}
+   else{st.bad=side==='l'?{l:id,r:st.pick.id}:{r:id,l:st.pick.id};s.mist++;s.combo=0;sfx('no')}st.pick=null}
+  draw();break}
+ case 'matchdone':s.i++;s.fb=null;if(s.i>=s.steps.length)finish();else draw();break;
+ case 'quit':U.ses=null;clearInterval(spTimer);go(U.backTo||'learn');break;
+ case 'bpick':bossPick(+b.dataset.i);break;
+ case 'retryboss':startLevel(s.L);break;
+ case 'speed':startSpeed();break;
+ case 'sp':speedPick(b.dataset.id);break;
+ case 'practice':U.modal=null;startPractice();break;
+ case 'closemodal':U.modal=null;if(U.view==='play'){U.ses=null;go('learn')}else draw();break;
+ case 'askreset':U.modal='reset';draw();break;
+ case 'reset':S=fresh();save();U.modal=null;toast('Progress reset');go('learn');break;
+ case 'set':S.set[b.dataset.k]=!S.set[b.dataset.k];save();draw();break;
+ case 'letter':U.letter=+b.dataset.i;draw();break;
+ case 'clear':draw();break;
+ case 'traced':{const T=TRACE[U.letter];const first=!S.traced[T[0]];S.traced[T[0]]=1;if(first)gainXP(2);const nb=checkBadges();save();
+  if(nb.length)toast('New badge: '+BADGES.find(x=>x[0]===nb[0])[1]);else if(first)toast('+2 XP');U.letter=(U.letter+1)%TRACE.length;draw();break}
+ }});
+setInterval(()=>{if(U.view!=='play'&&U.view!=='trace'&&U.view!=='chart'&&!U.modal){const before=S.hearts;syncHearts();if(S.hearts!==before){save();draw()}}},30000);
+draw();
+}
+</script>
+</body>
+</html>
